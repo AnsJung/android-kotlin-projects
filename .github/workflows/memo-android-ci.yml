@@ -65,7 +65,9 @@ jobs:
             MemoUseCodex/app/build/outputs/androidTest-results/
 
   ios-app:
-    runs-on: macos-15
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -78,14 +80,26 @@ jobs:
         working-directory: MemoUseCodex
         run: ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
 
-      - name: Test persistence through the iOS app
-        working-directory: MemoUseCodex
+      - name: Start iPhone 17 simulator
+        id: simulator
+        timeout-minutes: 5
         run: |
-          device=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          print(next(d["udid"] for runtime, group in devices.items() if ".iOS-" in runtime
-                     for d in group if d["name"].startswith("iPhone")))
-          ')
+          device=$(xcrun simctl create MemoCI com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-4)
+          echo "id=$device" >> "$GITHUB_OUTPUT"
+          xcrun simctl bootstatus "$device" -b
+      - name: Test persistence through the iOS app
+        timeout-minutes: 15
+        working-directory: MemoUseCodex
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
+        run: |
           xcodebuild test -project iosApp/Memo.xcodeproj -scheme Memo \
-            -destination "id=$device" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/MemoUITests.xcresult" CODE_SIGNING_ALLOWED=NO
+      - name: Save iOS test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memo-ios-test-results
+          path: ${{ runner.temp }}/MemoUITests.xcresult
+          if-no-files-found: ignore
