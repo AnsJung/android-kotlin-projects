@@ -7,9 +7,8 @@ import com.example.memoapp.domain.model.Memo
 import com.example.memoapp.domain.repository.MemoRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
 
-class RoomMemoRepository @Inject constructor(
+class RoomMemoRepository(
     private val dao: MemoDao
 ) : MemoRepository {
     override fun observeMemos(query: String): Flow<List<Memo>> {

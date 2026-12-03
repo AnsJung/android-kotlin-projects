@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ComposeRoomMemo"
-include(":app")
+include(":app", ":shared")
