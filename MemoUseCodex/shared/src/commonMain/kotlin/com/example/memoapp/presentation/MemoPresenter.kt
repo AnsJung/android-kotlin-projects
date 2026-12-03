@@ -1,12 +1,12 @@
 package com.example.memoapp.presentation
 
-import kotlinx.coroutines.CoroutineScope
 import com.example.memoapp.domain.model.Memo
 import com.example.memoapp.domain.usecase.MemoUseCases
 import com.example.memoapp.presentation.mvi.MemoEditorState
 import com.example.memoapp.presentation.mvi.MemoEffect
 import com.example.memoapp.presentation.mvi.MemoIntent
 import com.example.memoapp.presentation.mvi.MemoUiState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +27,6 @@ class MemoPresenter(
     private val useCases: MemoUseCases
 ) {
     private val query = MutableStateFlow("")
-    private val editor = MutableStateFlow<MemoEditorState?>(null)
     private val effectChannel = Channel<MemoEffect>(Channel.BUFFERED)
 
     private val memos = query
@@ -39,16 +38,6 @@ class MemoPresenter(
     val effects = effectChannel.receiveAsFlow()
 
     init {
-        scope.launch {
-            query.collect { value ->
-                _uiState.update { it.copy(query = value) }
-            }
-        }
-        scope.launch {
-            editor.collect { value ->
-                _uiState.update { it.copy(editor = value) }
-            }
-        }
         scope.launch {
             memos.collect { values ->
                 _uiState.update {
@@ -63,37 +52,34 @@ class MemoPresenter(
 
     fun onIntent(intent: MemoIntent) {
         when (intent) {
-            is MemoIntent.QueryChanged -> query.value = intent.query
-            MemoIntent.NewMemoClicked -> editor.value = MemoEditorState()
-            is MemoIntent.EditMemoClicked -> editor.value = intent.memo.toEditorState()
-            is MemoIntent.EditorTitleChanged -> updateEditor { it.copy(title = intent.title) }
-            is MemoIntent.EditorContentChanged -> updateEditor { it.copy(content = intent.content) }
-            MemoIntent.SaveMemoClicked -> saveEditor()
-            MemoIntent.DismissEditor -> editor.value = null
+            is MemoIntent.QueryChanged -> {
+                _uiState.update { it.copy(query = intent.query) }
+                query.value = intent.query
+            }
+            MemoIntent.NewMemoClicked -> _uiState.update { it.copy(editor = MemoEditorState()) }
+            is MemoIntent.EditMemoClicked -> _uiState.update { it.copy(editor = intent.memo.toEditorState()) }
+            is MemoIntent.SaveMemoClicked -> saveEditor(intent.title, intent.content)
+            MemoIntent.DismissEditor -> _uiState.update { it.copy(editor = null) }
             is MemoIntent.TogglePinnedClicked -> togglePinned(intent.memo)
             is MemoIntent.DeleteMemoClicked -> deleteMemo(intent.memo)
         }
     }
 
-    private fun updateEditor(reducer: (MemoEditorState) -> MemoEditorState) {
-        editor.update { current -> current?.let(reducer) }
-    }
-
-    private fun saveEditor() {
-        val current = editor.value ?: return
-        if (!current.canSave) return
+    private fun saveEditor(title: String, content: String) {
+        val current = uiState.value.editor ?: return
+        if (title.isBlank() && content.isBlank()) return
 
         scope.launch {
             useCases.upsertMemo(
                 Memo(
                     id = current.id ?: Uuid.random().toString(),
-                    title = current.title.trim(),
-                    content = current.content.trim(),
+                    title = title.trim(),
+                    content = content.trim(),
                     isPinned = current.isPinned,
                     createdAt = current.createdAt
                 )
             )
-            editor.value = null
+            _uiState.update { it.copy(editor = null) }
             effectChannel.send(MemoEffect.Message("메모가 저장되었습니다."))
         }
     }

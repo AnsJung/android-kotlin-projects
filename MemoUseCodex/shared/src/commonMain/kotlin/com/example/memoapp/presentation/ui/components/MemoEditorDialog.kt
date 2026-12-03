@@ -1,5 +1,7 @@
 package com.example.memoapp.presentation.ui.components
 
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,26 +27,25 @@ import com.example.memoapp.presentation.ui.theme.MemoTheme
 @Composable
 fun MemoEditorDialog(
     editor: MemoEditorState,
-    onTitleChanged: (String) -> Unit,
-    onContentChanged: (String) -> Unit,
     onDismiss: () -> Unit,
-    onSave: () -> Unit
+    onSave: (title: String, content: String) -> Unit
 ) {
+    val title = rememberTextFieldState(editor.title)
+    val content = rememberTextFieldState(editor.content)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (editor.id == null) "새 메모" else "메모 수정") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = editor.title,
-                    onValueChange = onTitleChanged,
+                    state = title,
                     modifier = Modifier.fillMaxWidth().testTag("memoTitle"),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     label = { Text("제목") }
                 )
                 OutlinedTextField(
-                    value = editor.content,
-                    onValueChange = onContentChanged,
+                    state = content,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp),
@@ -53,7 +54,11 @@ fun MemoEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(modifier = Modifier.testTag("saveMemo"), onClick = onSave, enabled = editor.canSave) {
+            TextButton(
+                modifier = Modifier.testTag("saveMemo"),
+                onClick = { onSave(title.text.toString(), content.text.toString()) },
+                enabled = title.text.isNotBlank() || content.text.isNotBlank()
+            ) {
                 Icon(Icons.Default.Check, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("저장")
@@ -81,10 +86,8 @@ private fun MemoEditorDialogPreview() {
                 isPinned = true,
                 createdAt = 1_776_774_000_000L
             ),
-            onTitleChanged = {},
-            onContentChanged = {},
             onDismiss = {},
-            onSave = {}
+            onSave = { _, _ -> }
         )
     }
 }

@@ -21,19 +21,14 @@ data class MemoEditorState(
     val content: String = "",
     val isPinned: Boolean = false,
     val createdAt: Long = Clock.System.now().toEpochMilliseconds()
-) {
-    val canSave: Boolean
-        get() = title.isNotBlank() || content.isNotBlank()
-}
+)
 
 // 사용자 액션
 sealed interface MemoIntent {
     data class QueryChanged(val query: String) : MemoIntent
     data object NewMemoClicked : MemoIntent
     data class EditMemoClicked(val memo: Memo) : MemoIntent
-    data class EditorTitleChanged(val title: String) : MemoIntent
-    data class EditorContentChanged(val content: String) : MemoIntent
-    data object SaveMemoClicked : MemoIntent
+    data class SaveMemoClicked(val title: String, val content: String) : MemoIntent
     data object DismissEditor : MemoIntent
     data class TogglePinnedClicked(val memo: Memo) : MemoIntent
     data class DeleteMemoClicked(val memo: Memo) : MemoIntent

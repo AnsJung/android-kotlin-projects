@@ -2,9 +2,10 @@ import XCTest
 
 final class MemoPersistenceTests: XCTestCase {
     func testCreateEditAndReopen() {
+        continueAfterFailure = false
         let app = XCUIApplication()
-        let title = "Memo-" + String(UUID().uuidString.prefix(8))
-        let revised = title + "X"
+        let title = String(Int.random(in: 100000...999999))
+        let revised = title + "7"
         app.launch()
 
         func element(_ identifier: String) -> XCUIElement {
@@ -30,7 +31,7 @@ final class MemoPersistenceTests: XCTestCase {
 
         element("editMemo-" + title).tap()
         field.tap()
-        field.typeText("X")
+        field.typeText("7")
         save.tap()
         XCTAssertTrue(titleLabel(revised).waitForExistence(timeout: 10))
         app.terminate()

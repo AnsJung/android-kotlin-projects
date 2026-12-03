@@ -83,10 +83,8 @@ fun MemoScreen(
         uiState.editor?.let { editor ->
             MemoEditorDialog(
                 editor = editor,
-                onTitleChanged = { onIntent(MemoIntent.EditorTitleChanged(it)) },
-                onContentChanged = { onIntent(MemoIntent.EditorContentChanged(it)) },
                 onDismiss = { onIntent(MemoIntent.DismissEditor) },
-                onSave = { onIntent(MemoIntent.SaveMemoClicked) }
+                onSave = { title, content -> onIntent(MemoIntent.SaveMemoClicked(title, content)) }
             )
         }
     }
