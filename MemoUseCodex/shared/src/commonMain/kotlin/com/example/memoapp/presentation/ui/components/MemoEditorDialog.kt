@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,7 @@ fun MemoEditorDialog(
                 OutlinedTextField(
                     value = editor.title,
                     onValueChange = onTitleChanged,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("memoTitle"),
                     singleLine = true,
                     label = { Text("제목") }
                 )
@@ -52,7 +53,7 @@ fun MemoEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onSave, enabled = editor.canSave) {
+            TextButton(modifier = Modifier.testTag("saveMemo"), onClick = onSave, enabled = editor.canSave) {
                 Icon(Icons.Default.Check, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("저장")

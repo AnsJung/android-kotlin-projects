@@ -64,7 +64,7 @@ jobs:
             MemoUseCodex/app/build/test-results/
             MemoUseCodex/app/build/outputs/androidTest-results/
 
-  ios-shared:
+  ios-app:
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -77,3 +77,15 @@ jobs:
       - name: Compile shared storage and UI for device and simulator
         working-directory: MemoUseCodex
         run: ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
+
+      - name: Test persistence through the iOS app
+        working-directory: MemoUseCodex
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for runtime, group in devices.items() if ".iOS-" in runtime
+                     for d in group if d["name"].startswith("iPhone")))
+          ')
+          xcodebuild test -project iosApp/Memo.xcodeproj -scheme Memo \
+            -destination "id=$device" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO

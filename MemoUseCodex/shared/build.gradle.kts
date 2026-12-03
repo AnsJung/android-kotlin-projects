@@ -12,8 +12,15 @@ kotlin {
         compileSdk = 36
         minSdk = 26
     }
-    iosArm64()
-    iosSimulatorArm64()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "MemoShared"
+            isStatic = true
+        }
+    }
+    sourceSets.iosMain.dependencies {
+        implementation(libs.androidx.sqlite.bundled)
+    }
 
     sourceSets.commonMain.dependencies {
         api(libs.cmp.material)

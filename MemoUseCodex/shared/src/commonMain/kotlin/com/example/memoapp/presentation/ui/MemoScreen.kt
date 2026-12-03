@@ -18,6 +18,7 @@ import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.memoapp.domain.model.Memo
@@ -45,6 +46,7 @@ fun MemoScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
+                modifier = Modifier.testTag("newMemo"),
                 onClick = { onIntent(MemoIntent.NewMemoClicked) },
                 backgroundColor = MaterialTheme.colors.primary,
                 contentColor = MaterialTheme.colors.onPrimary
