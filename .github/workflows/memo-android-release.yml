@@ -1,0 +1,78 @@
+name: Memo Android Test Release
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/memo-android-release.yml'
+  push:
+    tags:
+      - 'memo-android-test-v*'
+
+permissions:
+  contents: read
+
+concurrency: memo-android-release-${{ github.ref }}
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release tag is on main
+        if: github.event_name == 'push'
+        run: git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build test APK and run unit tests
+        working-directory: MemoUseCodex
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: memo-debug-apk
+          path: MemoUseCodex/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  publish-prerelease:
+    if: github.event_name == 'push'
+    needs: build-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: memo-debug-apk
+      - name: Sign and verify the test APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MEMO_ANDROID_TEST_KEYSTORE_BASE64 }}
+        run: |
+          : "${KEYSTORE_BASE64:?Set MEMO_ANDROID_TEST_KEYSTORE_BASE64}"
+          umask 077
+          keystore=$(mktemp)
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+
+          sdk_tool="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$sdk_tool" sign --ks "$keystore" --ks-type PKCS12 \
+            --ks-key-alias memo-test --ks-pass pass:android \
+            --out MemoUseCodex-android-test.apk app-debug.apk
+          "$sdk_tool" verify --verbose MemoUseCodex-android-test.apk
+          sha256sum MemoUseCodex-android-test.apk > MemoUseCodex-android-test.apk.sha256
+      - name: Publish the test prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            MemoUseCodex-android-test.apk MemoUseCodex-android-test.apk.sha256 \
+            --verify-tag --prerelease --title "MemoUseCodex Android $GITHUB_REF_NAME" \
+            --notes "Android debug APK for testing. Updates require an APK signed with the same test certificate."
