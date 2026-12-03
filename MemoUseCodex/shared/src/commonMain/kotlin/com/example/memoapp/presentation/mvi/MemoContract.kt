@@ -1,6 +1,7 @@
 package com.example.memoapp.presentation.mvi
 
 import com.example.memoapp.domain.model.Memo
+import kotlin.time.Clock
 
 // 상태
 data class MemoUiState(
@@ -19,7 +20,7 @@ data class MemoEditorState(
     val title: String = "",
     val content: String = "",
     val isPinned: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = Clock.System.now().toEpochMilliseconds()
 ) {
     val canSave: Boolean
         get() = title.isNotBlank() || content.isNotBlank()
