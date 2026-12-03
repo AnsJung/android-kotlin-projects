@@ -30,10 +30,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.foundation)
-    implementation(libs.androidx.compose.material)
-    implementation(libs.androidx.compose.material.icons)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(project(":shared"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
@@ -42,6 +38,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    androidTestImplementation(libs.androidx.compose.test)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.coroutines.test)
     androidTestImplementation(libs.androidx.test.core)

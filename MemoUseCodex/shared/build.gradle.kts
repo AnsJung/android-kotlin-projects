@@ -1,4 +1,6 @@
 plugins {
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp)
     alias(libs.plugins.ksp)
@@ -14,6 +16,9 @@ kotlin {
     iosSimulatorArm64()
 
     sourceSets.commonMain.dependencies {
+        api(libs.cmp.material)
+        implementation(libs.cmp.icons)
+        implementation(libs.cmp.preview)
         api(libs.androidx.room.runtime)
         api(libs.kotlinx.coroutines.core)
     }

@@ -1,4 +1,4 @@
-name: Memo Android CI
+name: Memo CI
 
 on:
   pull_request:
@@ -64,7 +64,7 @@ jobs:
             MemoUseCodex/app/build/test-results/
             MemoUseCodex/app/build/outputs/androidTest-results/
 
-  ios-storage:
+  ios-shared:
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -74,6 +74,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compile shared Room storage for device and simulator
+      - name: Compile shared storage and UI for device and simulator
         working-directory: MemoUseCodex
         run: ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
