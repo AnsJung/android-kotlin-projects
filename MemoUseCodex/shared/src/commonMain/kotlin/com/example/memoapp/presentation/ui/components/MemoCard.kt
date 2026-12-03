@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +50,7 @@ fun MemoCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = memo.displayTitle,
+                        modifier = Modifier.testTag("memoTitleLabel"),
                         style = MaterialTheme.typography.h6,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -81,7 +83,7 @@ fun MemoCard(
 
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(40.dp).testTag("editMemo-${memo.title}")) {
                     Icon(Icons.Default.Edit, contentDescription = "수정")
                 }
                 Spacer(modifier = Modifier.width(4.dp))

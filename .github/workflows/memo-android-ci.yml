@@ -64,8 +64,10 @@ jobs:
             MemoUseCodex/app/build/test-results/
             MemoUseCodex/app/build/outputs/androidTest-results/
 
-  ios-shared:
-    runs-on: macos-15
+  ios-app:
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -77,3 +79,27 @@ jobs:
       - name: Compile shared storage and UI for device and simulator
         working-directory: MemoUseCodex
         run: ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
+
+      - name: Start iPhone 17 simulator
+        id: simulator
+        timeout-minutes: 5
+        run: |
+          device=$(xcrun simctl create MemoCI com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-4)
+          echo "id=$device" >> "$GITHUB_OUTPUT"
+          xcrun simctl bootstatus "$device" -b
+      - name: Test persistence through the iOS app
+        timeout-minutes: 15
+        working-directory: MemoUseCodex
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
+        run: |
+          xcodebuild test -project iosApp/Memo.xcodeproj -scheme Memo \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/MemoUITests.xcresult" CODE_SIGNING_ALLOWED=NO
+      - name: Save iOS test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memo-ios-test-results
+          path: ${{ runner.temp }}/MemoUITests.xcresult
+          if-no-files-found: ignore
